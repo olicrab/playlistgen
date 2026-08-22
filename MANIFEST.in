@@ -1,0 +1,4 @@
+include README.md
+include example.config.toml
+include requirements.txt
+recursive-include src/playlistgen *.toml *.applescript py.typed

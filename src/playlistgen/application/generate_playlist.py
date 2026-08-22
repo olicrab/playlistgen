@@ -1,0 +1,100 @@
+from __future__ import annotations
+
+from playlistgen.application.cache import cache_version
+from playlistgen.application.naming import auto_playlist_name, sanitize_playlist_name
+from playlistgen.application.ranking import apply_soft_filters, take_top
+from playlistgen.domain.exceptions import IndexEmptyError
+from playlistgen.domain.models import (
+    ExportResult,
+    PlaylistDraft,
+    Preset,
+    ScoredTrack,
+)
+from playlistgen.domain.ports import (
+    AudioEmbedder,
+    FeatureExtractor,
+    MetadataStore,
+    PlaylistExporter,
+    VectorStore,
+)
+
+OVERFETCH = 3
+MIN_OVERFETCH = 10
+
+
+class GeneratePlaylist:
+    def __init__(
+        self,
+        embedder: AudioEmbedder,
+        extractor: FeatureExtractor,
+        metadata: MetadataStore,
+        vectors: VectorStore,
+        exporter: PlaylistExporter,
+    ) -> None:
+        self._embedder = embedder
+        self._extractor = extractor
+        self._metadata = metadata
+        self._vectors = vectors
+        self._exporter = exporter
+
+    def execute(
+        self,
+        prompt: str,
+        *,
+        count: int,
+        playlist_name: str | None = None,
+        export: bool = True,
+        preset: Preset | None = None,
+    ) -> tuple[PlaylistDraft, ExportResult | None]:
+        if count < 1:
+            raise ValueError("Количество треков должно быть больше нуля")
+
+        version = cache_version(self._embedder, self._extractor)
+        self._ensure_index(version)
+
+        query_text = preset.prompt if preset is not None else prompt
+        query = self._embedder.embed_text(query_text)
+        fetch_k = max(count * OVERFETCH, MIN_OVERFETCH, count)
+        hits = self._vectors.search(query, fetch_k)
+        if not hits:
+            raise IndexEmptyError()
+
+        scored: list[ScoredTrack] = []
+        for track_id, score in hits:
+            track = self._metadata.get_track(track_id)
+            if track is None:
+                continue
+            features = self._metadata.get_features(track_id)
+            scored.append(ScoredTrack(track=track, score=float(score), features=features))
+
+        ranked = take_top(apply_soft_filters(scored, preset), count)
+        if not ranked:
+            raise IndexEmptyError()
+
+        name = sanitize_playlist_name(
+            playlist_name if playlist_name else auto_playlist_name(prompt, preset)
+        )
+        draft = PlaylistDraft(
+            name=name,
+            prompt=query_text,
+            tracks=tuple(ranked),
+            preset_id=preset.id if preset else None,
+        )
+        result: ExportResult | None = None
+        if export:
+            result = self._exporter.export(name, [item.track for item in ranked])
+            if result.playlist_name and result.playlist_name != name:
+                draft = PlaylistDraft(
+                    name=result.playlist_name,
+                    prompt=draft.prompt,
+                    tracks=draft.tracks,
+                    preset_id=draft.preset_id,
+                )
+        return draft, result
+
+    def _ensure_index(self, version: str) -> None:
+        embeddings = self._metadata.list_embeddings(version)
+        if not embeddings:
+            raise IndexEmptyError()
+        if self._vectors.size() != len(embeddings):
+            self._vectors.rebuild(embeddings)

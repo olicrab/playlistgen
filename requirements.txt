@@ -1,0 +1,13 @@
+# Зеркало основных зависимостей из pyproject.toml
+typer>=0.12.0
+rich>=13.7.0
+pydantic>=2.6.0
+pydantic-settings>=2.2.0
+numpy>=1.26.0
+mutagen>=1.47.0
+faiss-cpu>=1.8.0
+librosa>=0.10.1
+soundfile>=0.12.1
+torch>=2.2.0
+transformers>=4.40.0
+safetensors>=0.4.0
