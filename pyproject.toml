@@ -31,9 +31,13 @@ dev = [
     "pytest>=8.0.0",
     "pytest-cov>=5.0.0",
 ]
+gui = [
+    "customtkinter>=5.2.0",
+]
 
 [project.scripts]
 playlistgen = "playlistgen.interface.cli:main"
+playlistgen-gui = "playlistgen.interface.gui.app:main"
 
 [tool.setuptools]
 include-package-data = true

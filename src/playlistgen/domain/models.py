@@ -76,6 +76,15 @@ class ScoredTrack:
 
 
 @dataclass(frozen=True, slots=True)
+class TrackFilter:
+    bpm_min: float | None = None
+    bpm_max: float | None = None
+    energy_min: float | None = None
+    energy_max: float | None = None
+    hard: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Preset:
     id: str
     name: str

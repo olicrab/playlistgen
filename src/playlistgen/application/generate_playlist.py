@@ -3,13 +3,19 @@ from __future__ import annotations
 from playlistgen.application.cache import cache_version
 from playlistgen.application.naming import auto_playlist_name, sanitize_playlist_name
 from playlistgen.application.prompt_expand import captions_for
-from playlistgen.application.ranking import apply_soft_filters, mean_query, mmr_select
+from playlistgen.application.ranking import (
+    apply_hard_filters,
+    apply_soft_filters,
+    mean_query,
+    mmr_select,
+)
 from playlistgen.domain.exceptions import IndexEmptyError, IndexStaleError
 from playlistgen.domain.models import (
     ExportResult,
     PlaylistDraft,
     Preset,
     ScoredTrack,
+    TrackFilter,
 )
 from playlistgen.domain.ports import (
     AudioEmbedder,
@@ -45,6 +51,7 @@ class GeneratePlaylist:
         count: int,
         playlist_name: str | None = None,
         preset: Preset | None = None,
+        track_filter: TrackFilter | None = None,
     ) -> PlaylistDraft:
         if count < 1:
             raise ValueError("Количество треков должно быть больше нуля")
@@ -72,7 +79,10 @@ class GeneratePlaylist:
             if stored is not None:
                 embeddings[track_id] = stored.vector
 
-        reranked = apply_soft_filters(scored, preset)
+        filtered = apply_hard_filters(scored, track_filter)
+        if not filtered:
+            filtered = scored
+        reranked = apply_soft_filters(filtered, preset)
         ranked = mmr_select(reranked, embeddings, count)
         if not ranked:
             raise IndexEmptyError()
@@ -101,12 +111,14 @@ class GeneratePlaylist:
         playlist_name: str | None = None,
         export: bool = True,
         preset: Preset | None = None,
+        track_filter: TrackFilter | None = None,
     ) -> tuple[PlaylistDraft, ExportResult | None]:
         draft = self.build(
             prompt,
             count=count,
             playlist_name=playlist_name,
             preset=preset,
+            track_filter=track_filter,
         )
         result: ExportResult | None = None
         if export:

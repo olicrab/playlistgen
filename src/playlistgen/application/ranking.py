@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 from numpy.typing import NDArray
 
-from playlistgen.domain.models import Preset, ScoredTrack, Vector
+from playlistgen.domain.models import Preset, ScoredTrack, TrackFilter, Vector
 
 BPM_PENALTY = 0.75
 ENERGY_PENALTY = 0.85
@@ -57,6 +57,47 @@ def apply_soft_filters(
 
 def take_top(scored: list[ScoredTrack], count: int) -> list[ScoredTrack]:
     return scored[: max(0, count)]
+
+
+def apply_hard_filters(
+    scored: list[ScoredTrack],
+    track_filter: TrackFilter | None,
+) -> list[ScoredTrack]:
+    """Жёстко отсекает треки вне BPM/энергии. Треки без фич сохраняются."""
+    if track_filter is None or not track_filter.hard:
+        return list(scored)
+    kept: list[ScoredTrack] = []
+    for item in scored:
+        feat = item.features
+        if feat is None:
+            kept.append(item)
+            continue
+        if (
+            track_filter.bpm_min is not None
+            and feat.bpm is not None
+            and feat.bpm < track_filter.bpm_min
+        ):
+            continue
+        if (
+            track_filter.bpm_max is not None
+            and feat.bpm is not None
+            and feat.bpm > track_filter.bpm_max
+        ):
+            continue
+        if (
+            track_filter.energy_min is not None
+            and feat.energy is not None
+            and feat.energy < track_filter.energy_min
+        ):
+            continue
+        if (
+            track_filter.energy_max is not None
+            and feat.energy is not None
+            and feat.energy > track_filter.energy_max
+        ):
+            continue
+        kept.append(item)
+    return kept
 
 
 def mmr_select(

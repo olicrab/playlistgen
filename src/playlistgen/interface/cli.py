@@ -210,6 +210,18 @@ def list_presets(config: ConfigOption = None) -> None:
     console.print("Example: [bold]playlistgen preset rock --count 30[/bold]")
 
 
+@_register("gui", "Open the graphical interface")
+def gui_command(config: ConfigOption = None) -> None:
+    try:
+        from playlistgen.interface.gui.app import run_app
+    except ImportError as exc:
+        err_console.print(
+            "[red]GUI dependencies are missing.[/red] Install with: pip install -e '.[gui]'"
+        )
+        raise typer.Exit(code=1) from exc
+    run_app(config)
+
+
 @_register("status", "Show library path, model, and index size", "статус")
 def status(config: ConfigOption = None) -> None:
     try:

@@ -14,6 +14,7 @@ def test_root_help_is_english() -> None:
     assert "library" in result.output
     assert "index" in result.output
     assert "generate" in result.output
+    assert "gui" in result.output
     assert "библиотека" not in result.output
 
 

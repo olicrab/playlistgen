@@ -71,9 +71,27 @@ playlistgen generate "фокус для работы" --no-export
 
 # Status
 playlistgen status
+
+# Desktop GUI
+pip install -e ".[gui]"
+playlistgen gui
 ```
 
 Default playlist size is 30. If `--name` is omitted, the playlist title is derived from the prompt or preset plus the current time.
+
+## Graphical interface
+
+`playlistgen gui` opens a desktop window (CustomTkinter) built around the same use-cases as the CLI. Features come from common playlist tools (PlaylistAI, TuneMyMusic, Apple Music Smart Playlists / Playlist Playground, beets smart playlists):
+
+- Choose the local library folder and see index status
+- Incremental index with a progress bar (optional full recompute)
+- Free-text prompt plus mood preset chips
+- Track count, playlist name, optional hard BPM range
+- Preview ranked tracks (score, BPM) before exporting
+- Uncheck tracks, then export the rest to Music.app
+- Prompt history and “Show in Finder”
+
+There is still no in-app audio player — preview, then listen in Music.app.
 
 ## Пресеты
 
