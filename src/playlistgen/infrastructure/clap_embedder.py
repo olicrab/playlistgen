@@ -1,10 +1,9 @@
 from __future__ import annotations
 
+import inspect
 import logging
 import os
 from pathlib import Path
-
-import numpy as np
 
 from playlistgen.domain.exceptions import EmbeddingError
 from playlistgen.domain.models import Vector
@@ -36,6 +35,7 @@ class ClapAudioEmbedder(AudioEmbedder):
         self._processor = None
         self._device = "cpu"
         self._dim: int | None = None
+        self._audio_kwarg = "audio"
 
     @property
     def model_name(self) -> str:
@@ -53,12 +53,7 @@ class ClapAudioEmbedder(AudioEmbedder):
         try:
             import torch
 
-            inputs = self._processor(
-                audios=audio,
-                sampling_rate=self._sample_rate,
-                return_tensors="pt",
-                padding=True,
-            )
+            inputs = self._process_audio(audio)
             inputs = {
                 key: value.to(self._device) if hasattr(value, "to") else value
                 for key, value in inputs.items()
@@ -91,6 +86,31 @@ class ClapAudioEmbedder(AudioEmbedder):
             return l2_normalize(vector.squeeze(0).detach().cpu().numpy())
         except Exception as exc:  # noqa: BLE001
             raise EmbeddingError(f"CLAP не смог обработать текст: {exc}") from exc
+
+    def _process_audio(self, waveform: object) -> object:
+        names: list[str] = []
+        for name in (self._audio_kwarg, "audio", "audios"):
+            if name not in names:
+                names.append(name)
+        last_error: Exception | None = None
+        for name in names:
+            try:
+                return self._processor(
+                    **{
+                        name: [waveform],
+                        "sampling_rate": self._sample_rate,
+                        "return_tensors": "pt",
+                        "padding": True,
+                    }
+                )
+            except (TypeError, ValueError) as exc:
+                last_error = exc
+                message = str(exc).lower()
+                if "audio" in message or "keyword" in message or "deprecated" in message:
+                    continue
+                raise
+        assert last_error is not None
+        raise last_error
 
     def _ensure_loaded(self) -> None:
         if self._model is not None:
@@ -142,7 +162,21 @@ class ClapAudioEmbedder(AudioEmbedder):
         self._model = model
         self._device = device
         self._dim = dim
+        self._audio_kwarg = audio_kwarg_name(processor)
         log.info("CLAP готов (dim=%s, device=%s)", dim, device)
+
+
+def audio_kwarg_name(processor: object) -> str:
+    """transformers 5+: `audio`; старые CLAP Processor — `audios`."""
+    try:
+        params = inspect.signature(processor.__call__).parameters
+    except (TypeError, ValueError):
+        return "audio"
+    if "audio" in params:
+        return "audio"
+    if "audios" in params:
+        return "audios"
+    return "audio"
 
 
 def _resolve_device(requested: str) -> str:
