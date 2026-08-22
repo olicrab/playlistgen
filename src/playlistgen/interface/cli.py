@@ -288,6 +288,12 @@ def _print_draft(
         )
     console.print(table)
     console.print(f"Промпт: [italic]{draft.prompt}[/italic]")
+    if draft.search_captions:
+        console.print(
+            "Поиск: [dim]"
+            + " · ".join(draft.search_captions[:3])
+            + "[/dim]"
+        )
     if not show_export_status:
         return
     if exported is None:

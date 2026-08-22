@@ -180,6 +180,21 @@ class ClapAudioEmbedder(AudioEmbedder):
             device,
             self._sample_rate,
         )
+        self._assert_text_tower()
+
+    def _assert_text_tower(self) -> None:
+        sad = self.embed_text("a sad slow piano ballad")
+        metal = self.embed_text("fast aggressive heavy metal guitar")
+        similarity = float((sad * metal).sum())
+        log.info("Проверка текстового энкодера: косинус sad/metal=%.3f", similarity)
+        if similarity > 0.95:
+            raise EmbeddingError(
+                f"Текстовый энкодер {self.model_name} почти не различает промпты "
+                f"(косинус={similarity:.3f}). Это известная поломка "
+                f"laion/larger_clap_music. Смените clap_model на "
+                f"laion/larger_clap_general или laion/clap-htsat-unfused "
+                f"и переиндексируйте библиотеку."
+            )
 
 
 def embedding_tensor(output: object) -> object:

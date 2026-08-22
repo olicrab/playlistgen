@@ -94,6 +94,7 @@ class PlaylistDraft:
     prompt: str
     tracks: tuple[ScoredTrack, ...]
     preset_id: str | None = None
+    search_captions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

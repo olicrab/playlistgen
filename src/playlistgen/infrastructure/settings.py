@@ -8,7 +8,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from playlistgen.domain.exceptions import ConfigError
 
-DEFAULT_MODEL = "laion/larger_clap_music"
+# larger_clap_music в transformers отдаёт почти константный текстовый вектор
+# и ломает retrieval. Рабочие чекпоинты: clap-htsat-unfused, larger_clap_general.
+DEFAULT_MODEL = "laion/larger_clap_general"
 
 
 class Settings(BaseSettings):

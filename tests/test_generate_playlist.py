@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from playlistgen.application.generate_playlist import GeneratePlaylist
+from playlistgen.application.prompt_expand import captions_for
 from playlistgen.domain.models import AudioEmbedding, AudioFeatures, Track
 from playlistgen.infrastructure.vectors import l2_normalize
 from tests.fakes import FakeEmbedder, FakeExporter, FakeFeatures, InMemoryMetadata, InMemoryVectors
@@ -59,7 +60,8 @@ def test_generate_ranks_closest_track(tmp_path: Path) -> None:
 
     vectors.rebuild(embeddings)
     metadata.set_index_cache_version(version)
-    embedder.set_text("рок гитары", [1.0, 0.0, 0.0, 0.0])
+    for caption in captions_for("рок гитары"):
+        embedder.set_text(caption, [1.0, 0.0, 0.0, 0.0])
 
     use_case = GeneratePlaylist(embedder, extractor, metadata, vectors, exporter)
     draft, result = use_case.execute(

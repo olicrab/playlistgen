@@ -2,7 +2,7 @@
 id = "rock"
 name = "Рок"
 description = "Гитарный рок, драйв, живые барабаны и мощный вокал."
-prompt = "рок, гитары, драйв, electric guitar rock anthem, drums, мощный вокал, stadium rock"
+prompt = "rock song with electric guitar, live drums and powerful vocals"
 aliases = ["рок", "rock"]
 bpm_min = 90.0
 
@@ -10,7 +10,7 @@ bpm_min = 90.0
 id = "sad"
 name = "Грустно / Меланхолия"
 description = "Медленные минорные вещи, печальный вокал, вечерняя тоска."
-prompt = "грустная меланхоличная музыка, печальный вокал, slow sad melancholic ballad, minor key, emotional, rainy night"
+prompt = "sad melancholic emotional ballad in a minor key, slow tempo, rainy night"
 aliases = ["грустно", "меланхолия", "sad", "melancholy"]
 bpm_max = 100.0
 
@@ -18,7 +18,7 @@ bpm_max = 100.0
 id = "happy"
 name = "Весело / Позитив"
 description = "Светлая мажорная музыка, приподнятое настроение."
-prompt = "весёлая позитивная музыка, радость, upbeat happy major key feel-good pop, sunny, danceable"
+prompt = "happy upbeat feel-good pop song in a major key, sunny and danceable"
 aliases = ["весело", "позитив", "happy", "fun"]
 bpm_min = 100.0
 
@@ -26,14 +26,14 @@ bpm_min = 100.0
 id = "rap"
 name = "Рэп / Хип-хоп"
 description = "Биты, флоу, хип-хоп и рэп."
-prompt = "рэп, хип-хоп, биты, rap hip-hop boom bap trap, rhythmic vocals, bass"
+prompt = "rap hip-hop track with rhythmic vocals, boom bap or trap beats and bass"
 aliases = ["рэп", "хип-хоп", "hip-hop", "hiphop", "rap"]
 
 [[preset]]
 id = "chill"
 name = "Чилл / Эмбиент"
 description = "Спокойные текстуры, лоу-фай, эмбиент и мягкий электрон."
-prompt = "чилл, эмбиент, спокойствие, chill ambient lo-fi downtempo, soft pads, relaxing"
+prompt = "chill ambient lo-fi downtempo music with soft pads, relaxing"
 aliases = ["чилл", "эмбиент", "chill", "ambient", "lofi", "лоуфай"]
 bpm_max = 110.0
 
@@ -41,7 +41,7 @@ bpm_max = 110.0
 id = "energy"
 name = "Энергично / Тренировка"
 description = "Высокий темп и энергия для спорта и пробежки."
-prompt = "энергичная музыка для тренировки, workout high energy edm rock, pumping beat, intensive"
+prompt = "high energy workout track, pumping beat, intensive rock or edm"
 aliases = ["энергично", "тренировка", "спорт", "workout", "energy"]
 bpm_min = 120.0
 energy_min = 0.35
@@ -50,7 +50,7 @@ energy_min = 0.35
 id = "focus"
 name = "Фокус / Концентрация"
 description = "Нейтральный фон для работы и учёбы без отвлекающего вокала."
-prompt = "музыка для фокуса и концентрации, concentration study focus instrumental, minimal, no distracting vocals"
+prompt = "instrumental focus study music, minimal, no distracting vocals"
 aliases = ["фокус", "концентрация", "focus", "study", "работа"]
 bpm_max = 120.0
 
@@ -58,7 +58,7 @@ bpm_max = 120.0
 id = "party"
 name = "Вечеринка"
 description = "Танцевальные хиты, клуб и громкий драйв."
-prompt = "вечеринка, танцы, club dance party hits, loud bass, festive, crowd energy"
+prompt = "dance party club hits with loud bass and festive energy"
 aliases = ["вечеринка", "party", "танцы", "клуб"]
 bpm_min = 110.0
 energy_min = 0.3
@@ -67,12 +67,12 @@ energy_min = 0.3
 id = "jazz"
 name = "Джаз"
 description = "Свинг, импровизация, тёплые духовые и рояль."
-prompt = "джаз, свинг, импровизация, jazz trio saxophone piano walking bass, warm"
+prompt = "jazz trio with saxophone, piano and walking bass, warm swing"
 aliases = ["джаз", "jazz"]
 
 [[preset]]
 id = "indie"
 name = "Инди"
 description = "Гитарный инди, мягкий вокал, нестандартные поп-формы."
-prompt = "инди, indie guitar pop alternative, intimate vocals, jangly guitars"
+prompt = "indie alternative guitar pop with intimate vocals and jangly guitars"
 aliases = ["инди", "indie", "альтернатива"]

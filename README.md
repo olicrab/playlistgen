@@ -29,7 +29,9 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Первый запуск команды `индекс` скачает веса `laion/larger_clap_music` в `data/models` рабочей области (или в `~/.playlistgen/models`).
+Первый запуск команды `индекс` скачает веса CLAP (`laion/larger_clap_general` по умолчанию) в `data/models`.
+
+Не используйте `laion/larger_clap_music`: в Hugging Face Transformers у этой модели сломан текстовый энкодер, все промпты схлопываются в один вектор и подборка становится случайной. Более тяжёлая **рабочая** модель — `laion/larger_clap_general`; более быстрая — `laion/clap-htsat-unfused`. После смены `clap_model` обязательно переиндексируйте библиотеку.
 
 ## Конфигурация
 

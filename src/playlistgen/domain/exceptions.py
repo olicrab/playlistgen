@@ -27,6 +27,14 @@ class IndexEmptyError(PlaylistGenError):
         )
 
 
+class IndexStaleError(PlaylistGenError):
+    def __init__(self, have: str, need: str) -> None:
+        super().__init__(
+            f"Индекс построен для «{have}», сейчас модель «{need}». "
+            "Выполните: playlistgen индекс"
+        )
+
+
 class PresetNotFoundError(PlaylistGenError):
     def __init__(self, query: str) -> None:
         super().__init__(
