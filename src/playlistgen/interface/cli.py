@@ -39,6 +39,8 @@ def _setup_logging() -> None:
         handlers=[RichHandler(console=err_console, show_path=False, markup=True)],
         force=True,
     )
+    for name in ("httpx", "httpcore", "huggingface_hub", "urllib3"):
+        logging.getLogger(name).setLevel(logging.WARNING)
 
 
 def _context(config: Path | None) -> AppContext:

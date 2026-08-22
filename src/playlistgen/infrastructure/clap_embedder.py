@@ -13,6 +13,9 @@ from playlistgen.infrastructure.vectors import l2_normalize
 
 log = logging.getLogger("playlistgen.clap")
 
+_AUDIO_INPUT_KEYS = ("input_features", "is_longer", "attention_mask")
+_TEXT_INPUT_KEYS = ("input_ids", "attention_mask", "position_ids")
+
 
 class ClapAudioEmbedder(AudioEmbedder):
     """CLAP через Hugging Face Transformers. Веса грузятся лениво."""
@@ -53,14 +56,13 @@ class ClapAudioEmbedder(AudioEmbedder):
         try:
             import torch
 
-            inputs = self._process_audio(audio)
-            inputs = {
-                key: value.to(self._device) if hasattr(value, "to") else value
-                for key, value in inputs.items()
-            }
+            inputs = _move_to_device(
+                _select_inputs(self._process_audio(audio), _AUDIO_INPUT_KEYS),
+                self._device,
+            )
             with torch.inference_mode():
-                vector = self._model.get_audio_features(**inputs)
-            return l2_normalize(vector.squeeze(0).detach().cpu().numpy())
+                output = self._model.get_audio_features(**inputs)
+            return l2_normalize(_to_numpy_vector(embedding_tensor(output)))
         except Exception as exc:  # noqa: BLE001
             raise EmbeddingError(f"CLAP не смог обработать аудио {path}: {exc}") from exc
 
@@ -72,18 +74,20 @@ class ClapAudioEmbedder(AudioEmbedder):
         try:
             import torch
 
-            inputs = self._processor(
-                text=[cleaned],
-                return_tensors="pt",
-                padding=True,
+            inputs = _move_to_device(
+                _select_inputs(
+                    self._processor(
+                        text=[cleaned],
+                        return_tensors="pt",
+                        padding=True,
+                    ),
+                    _TEXT_INPUT_KEYS,
+                ),
+                self._device,
             )
-            inputs = {
-                key: value.to(self._device) if hasattr(value, "to") else value
-                for key, value in inputs.items()
-            }
             with torch.inference_mode():
-                vector = self._model.get_text_features(**inputs)
-            return l2_normalize(vector.squeeze(0).detach().cpu().numpy())
+                output = self._model.get_text_features(**inputs)
+            return l2_normalize(_to_numpy_vector(embedding_tensor(output)))
         except Exception as exc:  # noqa: BLE001
             raise EmbeddingError(f"CLAP не смог обработать текст: {exc}") from exc
 
@@ -149,21 +153,73 @@ class ClapAudioEmbedder(AudioEmbedder):
         dim = int(getattr(model.config, "projection_dim", 0) or 0)
         if dim <= 0:
             with torch.inference_mode():
-                dummy = processor(
-                    text=["probe"], return_tensors="pt", padding=True
+                dummy = _move_to_device(
+                    _select_inputs(
+                        processor(text=["probe"], return_tensors="pt", padding=True),
+                        _TEXT_INPUT_KEYS,
+                    ),
+                    device,
                 )
-                dummy = {
-                    key: value.to(device) if hasattr(value, "to") else value
-                    for key, value in dummy.items()
-                }
-                dim = int(model.get_text_features(**dummy).shape[-1])
+                dim = int(embedding_tensor(model.get_text_features(**dummy)).shape[-1])
+
+        extractor = getattr(processor, "feature_extractor", None) or getattr(
+            processor, "_audio_processor", None
+        )
+        native_sr = getattr(extractor, "sampling_rate", None)
+        if native_sr:
+            self._sample_rate = int(native_sr)
 
         self._processor = processor
         self._model = model
         self._device = device
         self._dim = dim
         self._audio_kwarg = audio_kwarg_name(processor)
-        log.info("CLAP готов (dim=%s, device=%s)", dim, device)
+        log.info(
+            "CLAP готов (dim=%s, device=%s, sr=%s)",
+            dim,
+            device,
+            self._sample_rate,
+        )
+
+
+def embedding_tensor(output: object) -> object:
+    """transformers 5 возвращает BaseModelOutputWithPooling; раньше был сырой тензор."""
+    if hasattr(output, "pooler_output") and output.pooler_output is not None:
+        return output.pooler_output
+    if isinstance(output, dict) and output.get("pooler_output") is not None:
+        return output["pooler_output"]
+    if isinstance(output, (tuple, list)) and output:
+        first = output[0]
+        if hasattr(first, "pooler_output") and first.pooler_output is not None:
+            return first.pooler_output
+        return first
+    if hasattr(output, "squeeze"):
+        return output
+    raise TypeError(f"Неожиданный выход CLAP: {type(output)!r}")
+
+
+def _select_inputs(batch: object, allowed: tuple[str, ...]) -> dict[str, object]:
+    items = dict(batch.items() if hasattr(batch, "items") else batch)
+    selected = {key: value for key, value in items.items() if key in allowed}
+    return selected or items
+
+
+def _move_to_device(inputs: dict[str, object], device: str) -> dict[str, object]:
+    return {
+        key: value.to(device) if hasattr(value, "to") else value
+        for key, value in inputs.items()
+    }
+
+
+def _to_numpy_vector(tensor: object):
+    squeezed = tensor.squeeze(0) if hasattr(tensor, "squeeze") else tensor
+    if hasattr(squeezed, "detach"):
+        squeezed = squeezed.detach()
+    if hasattr(squeezed, "cpu"):
+        squeezed = squeezed.cpu()
+    if hasattr(squeezed, "numpy"):
+        squeezed = squeezed.numpy()
+    return squeezed
 
 
 def audio_kwarg_name(processor: object) -> str:
