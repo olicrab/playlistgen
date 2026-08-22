@@ -29,7 +29,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Первый запуск команды `индекс` скачает веса CLAP (`laion/larger_clap_general` по умолчанию) в `data/models`.
+Первый запуск команды `index` скачает веса CLAP (`laion/larger_clap_general` по умолчанию) в `data/models`.
 
 Не используйте `laion/larger_clap_music`: в Hugging Face Transformers у этой модели сломан текстовый энкодер, все промпты схлопываются в один вектор и подборка становится случайной. Более тяжёлая **рабочая** модель — `laion/larger_clap_general`; более быстрая — `laion/clap-htsat-unfused`. После смены `clap_model` обязательно переиндексируйте библиотеку.
 
@@ -47,33 +47,33 @@ pytest
 
 ## Использование
 
-Все команды и подсказки на русском. Английские синонимы (`library`, `index`, `generate`, `preset`, `presets`, `status`) тоже работают.
+Команды CLI на английском. Русские имена команд остаются скрытыми синонимами.
 
 ```bash
-# Задать папку с музыкой
-playlistgen библиотека ~/Music/Music
+# Set the music folder
+playlistgen library ~/Music/Music
 
-# Построить / обновить индекс (можно прерывать — продолжит с места остановки)
-playlistgen индекс
+# Build / update the index (safe to interrupt — it resumes)
+playlistgen index
 
-# Пересчитать всё заново
-playlistgen индекс --заново
+# Recompute everything
+playlistgen index --force
 
-# Свободный промпт
-playlistgen создать "грустный вечер у окна" --треков 30
+# Free-text prompt
+playlistgen generate "грустный вечер у окна" --count 30
 
-# Готовый пресет
-playlistgen пресеты
-playlistgen пресет рок --треков 40 --название "Рок на вечер"
+# Named preset
+playlistgen presets
+playlistgen preset rock --count 40 --name "Рок на вечер"
 
-# Только показать список, без Music.app
-playlistgen создать "фокус для работы" --без-экспорта
+# Preview only, do not create a Music.app playlist
+playlistgen generate "фокус для работы" --no-export
 
-# Состояние
-playlistgen статус
+# Status
+playlistgen status
 ```
 
-Количество треков по умолчанию — 30 (диапазон 25–40 из постановки; можно указать любое разумное число). Если `--название` не задано, имя плейлиста собирается из промпта/пресета и текущего времени.
+Default playlist size is 30. If `--name` is omitted, the playlist title is derived from the prompt or preset plus the current time.
 
 ## Пресеты
 
@@ -102,7 +102,7 @@ playlistgen статус
 
 Слои Clean Architecture: Domain → Application → Infrastructure → Interface (CLI). Порты: `AudioEmbedder`, `FeatureExtractor`, `VectorStore`, `MetadataStore`, `PlaylistExporter`. Подробности: [`../docs/architecture.md`](../docs/architecture.md).
 
-Кэш версионируется как `имя_модели:версия_фич`. Меняется модель — при следующем `индекс` пересчитываются только несовместимые записи. Неизменённые файлы (тот же путь + mtime + размер) пропускаются.
+Кэш версионируется как `имя_модели:версия_фич`. Меняется модель — при следующем `index` пересчитываются только несовместимые записи. Неизменённые файлы (тот же путь + mtime + размер) пропускаются.
 
 ## Устройство данных
 

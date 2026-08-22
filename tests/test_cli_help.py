@@ -7,15 +7,16 @@ from playlistgen.interface.cli import app
 runner = CliRunner()
 
 
-def test_root_help_is_russian() -> None:
+def test_root_help_is_english() -> None:
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    assert "плейлист" in result.output.lower() or "Плейлист" in result.output
-    assert "библиотека" in result.output
-    assert "индекс" in result.output
-    assert "создать" in result.output
+    assert "playlist" in result.output.lower()
+    assert "library" in result.output
+    assert "index" in result.output
+    assert "generate" in result.output
+    assert "библиотека" not in result.output
 
 
-def test_english_alias_is_hidden_but_callable() -> None:
-    result = runner.invoke(app, ["presets", "--help"])
+def test_russian_alias_still_works() -> None:
+    result = runner.invoke(app, ["пресеты", "--help"])
     assert result.exit_code == 0

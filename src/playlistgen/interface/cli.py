@@ -19,7 +19,7 @@ err_console = Console(stderr=True)
 
 app = typer.Typer(
     name="playlistgen",
-    help="Локальный генератор плейлистов Apple Music по текстовому промпту.",
+    help="Local Apple Music playlist generator from a text prompt.",
     no_args_is_help=True,
     pretty_exceptions_enable=False,
     rich_markup_mode="rich",
@@ -27,7 +27,7 @@ app = typer.Typer(
 
 ConfigOption = Annotated[
     Path | None,
-    typer.Option("--config", "-c", help="Путь к config.toml"),
+    typer.Option("--config", "-c", help="Path to config.toml"),
 ]
 
 
@@ -59,16 +59,17 @@ def _handle(exc: Exception) -> None:
     raise typer.Exit(code=1)
 
 
-def _register(name_ru: str, name_en: str, help_text: str):
+def _register(name_en: str, help_text: str, *aliases: str):
     def decorator(func):  # type: ignore[no-untyped-def]
-        app.command(name=name_ru, help=help_text)(func)
-        app.command(name=name_en, help=help_text, hidden=True)(func)
+        app.command(name=name_en, help=help_text)(func)
+        for alias in aliases:
+            app.command(name=alias, help=help_text, hidden=True)(func)
         return func
 
     return decorator
 
 
-@_register("библиотека", "library", "Задать папку с локальными аудиофайлами")
+@_register("library", "Set the local music folder", "библиотека")
 def set_library(
     path: Annotated[
         Path,
@@ -77,7 +78,7 @@ def set_library(
             file_okay=False,
             dir_okay=True,
             readable=True,
-            help="Папка с музыкой",
+            help="Music folder",
         ),
     ],
     config: ConfigOption = None,
@@ -90,11 +91,11 @@ def set_library(
     console.print(f"Библиотека: [bold]{resolved}[/bold]")
 
 
-@_register("индекс", "index", "Проиндексировать библиотеку (инкрементально, с продолжением)")
+@_register("index", "Index the library (incremental, resumable)", "индекс")
 def index_library(
     force: Annotated[
         bool,
-        typer.Option("--заново", "--force", help="Пересчитать все эмбеддинги"),
+        typer.Option("--force", help="Recompute all embeddings"),
     ] = False,
     config: ConfigOption = None,
 ) -> None:
@@ -132,23 +133,22 @@ def index_library(
     console.print(f"Версия кэша: {result.cache_version}")
 
 
-@_register("создать", "generate", "Собрать плейлист по свободному текстовому промпту")
+@_register("generate", "Build a playlist from a free-text prompt", "создать")
 def generate(
-    prompt: Annotated[str, typer.Argument(help="Промпт на русском (или другом языке)")],
+    prompt: Annotated[str, typer.Argument(help="Text prompt (Russian or English)")],
     count: Annotated[
         int | None,
-        typer.Option("--треков", "-n", "--count", help="Сколько треков включить"),
+        typer.Option("--count", "-n", help="How many tracks to include"),
     ] = None,
     name: Annotated[
         str | None,
-        typer.Option("--название", "--name", "-N", help="Имя плейлиста в Apple Music"),
+        typer.Option("--name", "-N", help="Apple Music playlist name"),
     ] = None,
     no_export: Annotated[
         bool,
         typer.Option(
-            "--без-экспорта",
             "--no-export",
-            help="Только показать треки, не создавать плейлист",
+            help="Print matches only, do not create a playlist",
         ),
     ] = False,
     config: ConfigOption = None,
@@ -163,23 +163,22 @@ def generate(
     )
 
 
-@_register("пресет", "preset", "Собрать плейлист по готовому русскому пресету")
+@_register("preset", "Build a playlist from a named preset", "пресет")
 def generate_preset(
-    preset: Annotated[str, typer.Argument(help="Имя пресета, например: рок, грустно, чилл")],
+    preset: Annotated[str, typer.Argument(help="Preset name, e.g. rock, sad, chill")],
     count: Annotated[
         int | None,
-        typer.Option("--треков", "-n", "--count", help="Сколько треков включить"),
+        typer.Option("--count", "-n", help="How many tracks to include"),
     ] = None,
     name: Annotated[
         str | None,
-        typer.Option("--название", "--name", "-N", help="Имя плейлиста в Apple Music"),
+        typer.Option("--name", "-N", help="Apple Music playlist name"),
     ] = None,
     no_export: Annotated[
         bool,
         typer.Option(
-            "--без-экспорта",
             "--no-export",
-            help="Только показать треки, не создавать плейлист",
+            help="Print matches only, do not create a playlist",
         ),
     ] = False,
     config: ConfigOption = None,
@@ -194,7 +193,7 @@ def generate_preset(
     )
 
 
-@_register("пресеты", "presets", "Показать готовые русские пресеты")
+@_register("presets", "List built-in presets", "пресеты")
 def list_presets(config: ConfigOption = None) -> None:
     try:
         presets = _context(config).presets.all()
@@ -208,10 +207,10 @@ def list_presets(config: ConfigOption = None) -> None:
     for item in presets:
         table.add_row(item.id, item.name, item.description)
     console.print(table)
-    console.print("Пример: [bold]playlistgen пресет рок --треков 30[/bold]")
+    console.print("Example: [bold]playlistgen preset rock --count 30[/bold]")
 
 
-@_register("статус", "status", "Показать путь библиотеки, модель и размер индекса")
+@_register("status", "Show library path, model, and index size", "статус")
 def status(config: ConfigOption = None) -> None:
     try:
         info = _context(config).status().execute()

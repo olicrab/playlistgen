@@ -11,7 +11,7 @@ class LibraryNotSetError(PlaylistGenError):
     def __init__(self) -> None:
         super().__init__(
             "Папка музыкальной библиотеки не задана. "
-            "Выполните: playlistgen библиотека <путь>"
+            "Выполните: playlistgen library <path>"
         )
 
 
@@ -23,7 +23,7 @@ class LibraryNotFoundError(PlaylistGenError):
 class IndexEmptyError(PlaylistGenError):
     def __init__(self) -> None:
         super().__init__(
-            "Индекс пуст или устарел. Сначала выполните: playlistgen индекс"
+            "Индекс пуст или устарел. Сначала выполните: playlistgen index"
         )
 
 
@@ -31,14 +31,14 @@ class IndexStaleError(PlaylistGenError):
     def __init__(self, have: str, need: str) -> None:
         super().__init__(
             f"Индекс построен для «{have}», сейчас модель «{need}». "
-            "Выполните: playlistgen индекс"
+            "Выполните: playlistgen index"
         )
 
 
 class PresetNotFoundError(PlaylistGenError):
     def __init__(self, query: str) -> None:
         super().__init__(
-            f"Пресет «{query}» не найден. Список: playlistgen пресеты"
+            f"Пресет «{query}» не найден. Список: playlistgen presets"
         )
 
 

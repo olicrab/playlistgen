@@ -193,7 +193,7 @@ class ClapAudioEmbedder(AudioEmbedder):
                 f"(косинус={similarity:.3f}). Это известная поломка "
                 f"laion/larger_clap_music. Смените clap_model на "
                 f"laion/larger_clap_general или laion/clap-htsat-unfused "
-                f"и переиндексируйте библиотеку."
+                f"and run: playlistgen index"
             )
 
 

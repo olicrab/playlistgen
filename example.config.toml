@@ -7,7 +7,7 @@
 data_dir = "../data"
 
 # Необязательно: начальный путь к библиотеке.
-# Обычно задаётся командой: playlistgen библиотека /путь/к/музыке
+# Обычно задаётся командой: playlistgen library /path/to/music
 # library_path = "/Users/you/Music"
 
 # Рабочие чекпоинты: laion/larger_clap_general (по умолчанию) или laion/clap-htsat-unfused.

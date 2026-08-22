@@ -1,1 +1,1 @@
-"""Пользовательский интерфейс: CLI на русском языке."""
+"""User interface: English CLI, Russian mood presets."""
