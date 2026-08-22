@@ -37,15 +37,14 @@ class GeneratePlaylist:
         self._vectors = vectors
         self._exporter = exporter
 
-    def execute(
+    def build(
         self,
         prompt: str,
         *,
         count: int,
         playlist_name: str | None = None,
-        export: bool = True,
         preset: Preset | None = None,
-    ) -> tuple[PlaylistDraft, ExportResult | None]:
+    ) -> PlaylistDraft:
         if count < 1:
             raise ValueError("Количество треков должно быть больше нуля")
 
@@ -74,16 +73,37 @@ class GeneratePlaylist:
         name = sanitize_playlist_name(
             playlist_name if playlist_name else auto_playlist_name(prompt, preset)
         )
-        draft = PlaylistDraft(
+        return PlaylistDraft(
             name=name,
             prompt=query_text,
             tracks=tuple(ranked),
             preset_id=preset.id if preset else None,
         )
+
+    def export_draft(self, draft: PlaylistDraft) -> ExportResult:
+        return self._exporter.export(
+            draft.name, [item.track for item in draft.tracks]
+        )
+
+    def execute(
+        self,
+        prompt: str,
+        *,
+        count: int,
+        playlist_name: str | None = None,
+        export: bool = True,
+        preset: Preset | None = None,
+    ) -> tuple[PlaylistDraft, ExportResult | None]:
+        draft = self.build(
+            prompt,
+            count=count,
+            playlist_name=playlist_name,
+            preset=preset,
+        )
         result: ExportResult | None = None
         if export:
-            result = self._exporter.export(name, [item.track for item in ranked])
-            if result.playlist_name and result.playlist_name != name:
+            result = self.export_draft(draft)
+            if result.playlist_name and result.playlist_name != draft.name:
                 draft = PlaylistDraft(
                     name=result.playlist_name,
                     prompt=draft.prompt,

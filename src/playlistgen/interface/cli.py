@@ -241,20 +241,34 @@ def _run_generate(
         ctx = _context(config)
         preset = ctx.presets.find(preset_query) if preset_query else None
         size = count if count is not None else ctx.settings.default_count
-        draft, exported = ctx.generate_playlist().execute(
+        use_case = ctx.generate_playlist()
+        draft = use_case.build(
             prompt,
             count=size,
             playlist_name=name,
-            export=not no_export,
             preset=preset,
         )
     except Exception as exc:  # noqa: BLE001
         _handle(exc)
         return
-    _print_draft(draft, exported)
+    _print_draft(draft, exported=None, show_export_status=False)
+    if no_export:
+        console.print("[yellow]Экспорт в Apple Music пропущен.[/yellow]")
+        return
+    try:
+        exported = use_case.export_draft(draft)
+    except Exception as exc:  # noqa: BLE001
+        _handle(exc)
+        return
+    _print_export(exported)
 
 
-def _print_draft(draft: PlaylistDraft, exported: ExportResult | None) -> None:
+def _print_draft(
+    draft: PlaylistDraft,
+    exported: ExportResult | None = None,
+    *,
+    show_export_status: bool = True,
+) -> None:
     table = Table(title=f"Плейлист: {draft.name}")
     table.add_column("#", justify="right")
     table.add_column("Исполнитель")
@@ -274,9 +288,15 @@ def _print_draft(draft: PlaylistDraft, exported: ExportResult | None) -> None:
         )
     console.print(table)
     console.print(f"Промпт: [italic]{draft.prompt}[/italic]")
+    if not show_export_status:
+        return
     if exported is None:
         console.print("[yellow]Экспорт в Apple Music пропущен.[/yellow]")
         return
+    _print_export(exported)
+
+
+def _print_export(exported: ExportResult) -> None:
     console.print(
         f"В Music.app создан плейлист [bold]{exported.playlist_name}[/bold] "
         f"({exported.added} треков)."

@@ -34,6 +34,7 @@ class AppleScriptPlaylistExporter(PlaylistExporter):
             raise ExportError("Нечего добавлять в плейлист: список треков пуст.")
 
         payload = _build_payload(name, tracks)
+        log.info("Экспорт %s треков в плейлист «%s»", len(tracks), name)
         traversable = resources.files(SCRIPT_PACKAGE).joinpath(SCRIPT_NAME)
         if not traversable.is_file():
             raise ExportError("Не найден AppleScript для создания плейлиста.")
